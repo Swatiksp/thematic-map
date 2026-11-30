@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thematic Map</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<style>
+:root{
+  --bg:#f4f4f3; --ink:#111; --ink2:#4a4a49; --ink3:#8a8a88; --line:#cfcfcd; --line2:#e1e1df;
+  --fill:#ffffff; --fill2:#ebebe9; --fill3:#dcdcda; --hi:#111; --hiInk:#fff; --dot:#6b6b69;
+  --panel:#ffffff; --shadow:0 10px 30px rgba(0,0,0,.12);
+  --m0:#0b5fa5; --m1:#b84a00; --m2:#007a5a; --m3:#8e3f86;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d0d0d; --ink:#f2f2f0; --ink2:#b4b4b1; --ink3:#78787580; --line:#3a3a39; --line2:#262625;
+  --fill:#161616; --fill2:#202020; --fill3:#2c2c2b; --hi:#f2f2f0; --hiInk:#111; --dot:#9a9a98;
+  --panel:#171717; --shadow:0 10px 30px rgba(0,0,0,.6);
+  --m0:#6cb4f2; --m1:#f29a58; --m2:#4fd0a8; --m3:#e59bd0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d0d0d; --ink:#f2f2f0; --ink2:#b4b4b1; --ink3:#78787580; --line:#3a3a39; --line2:#262625;
+  --fill:#161616; --fill2:#202020; --fill3:#2c2c2b; --hi:#f2f2f0; --hiInk:#111; --dot:#9a9a98;
+  --panel:#171717; --shadow:0 10px 30px rgba(0,0,0,.6);
+  --m0:#6cb4f2; --m1:#f29a58; --m2:#4fd0a8; --m3:#e59bd0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 28px}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 24px;margin-bottom:14px}
+h1{font:500 12px/1 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;margin:0}
+header p{margin:0;color:var(--ink2);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.stage{min-width:0;position:relative}
+svg{display:block;width:100%;height:auto;max-height:calc(100vh - 90px);margin:0 auto;touch-action:manipulation}
+.slice{fill:var(--fill2);stroke:var(--bg);stroke-width:3;transition:fill .2s}
+.sg.on .slice{fill:var(--fill3)}
+.slice.cz{fill:var(--fill);stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+.sg.on .slice.cz{fill:var(--fill3)}
+.slice-t{font:500 10.6px "IBM Plex Sans",sans-serif;fill:var(--ink2);pointer-events:none;transition:fill .2s}
+.sg.on .slice-t{fill:var(--ink);font-weight:600}
+.theme{fill:color-mix(in srgb,var(--c,var(--fill)) 10%,var(--fill));stroke:color-mix(in srgb,var(--c,var(--line)) 60%,var(--line));stroke-width:1;cursor:pointer;transition:fill .2s,stroke .2s}
+.themeN{font:400 9.4px "IBM Plex Sans",sans-serif;fill:var(--ink2);text-anchor:middle;pointer-events:none;transition:fill .2s}
+.themeN .num{font:500 9px "IBM Plex Mono",monospace;fill:inherit;opacity:.65;letter-spacing:.06em}
+.meta{fill:color-mix(in srgb,var(--c,var(--fill3)) 32%,var(--fill3));stroke:none;cursor:pointer;transition:fill .2s}
+.metaT{font:500 12.5px "IBM Plex Sans",sans-serif;fill:var(--c,var(--ink2));pointer-events:none;transition:fill .2s}
+.on-t .theme,.on-t.theme{fill:var(--hi);stroke:var(--hi)}
+.theme.on{fill:var(--c,var(--hi));stroke:var(--c,var(--hi))} .themeN.on{fill:var(--hiInk)}
+.meta.on{fill:var(--c,var(--hi))} .metaT.on{fill:var(--c,var(--ink));font-weight:600}
+.dot{fill:var(--c,var(--dot));stroke:var(--bg);stroke-width:1.5;cursor:pointer;transition:opacity .2s,fill .2s,r .15s;outline:none}
+.dot.dim{opacity:.18}
+.dot.on{fill:var(--hi)}
+.dot.dimI{opacity:.2}
+.dot.ic{fill:var(--hi)}
+.dot.ig{fill:var(--bg);stroke:var(--hi);stroke-width:2.6}
+.dot.on{fill:var(--hi)}
+.dot:focus-visible{stroke:var(--hi);stroke-width:2}
+.link{fill:none;stroke:var(--c,var(--hi));stroke-width:1.4;stroke-linecap:round;pointer-events:none}
+.link.sec{stroke-dasharray:3 4;opacity:.7}
+.ring-hint{fill:none;stroke:var(--line2);stroke-dasharray:2 5}
+.tip{position:absolute;pointer-events:none;background:var(--hi);color:var(--hiInk);font-size:12px;line-height:1.3;padding:5px 8px;border-radius:3px;max-width:240px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;z-index:5}
+.tip.show{opacity:1;transform:none}
+aside{position:sticky;top:16px;min-width:0}
+.card{max-height:calc(100vh - 76px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:18px 18px 16px;min-height:300px}
+.card .k{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.card h2{font:600 19px/1.25 "IBM Plex Sans",sans-serif;margin:6px 0 4px;text-wrap:balance}
+.card .sub{color:var(--ink2);font-size:12.5px;margin:0 0 14px}
+.rows{display:grid;gap:9px;margin:0 0 16px;padding:12px 0;border-block:1px solid var(--line2)}
+.row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:baseline}
+.row b{font:500 10px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.row span{font-size:12.5px;line-height:1.35}
+.row span i{display:block;font-style:normal}
+.row span em{font:400 11px "IBM Plex Mono",monospace;color:var(--ink3);font-style:normal;margin-right:4px}
+.none{color:var(--ink3)}
+.ex{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.ex li{display:grid;gap:3px;padding-left:12px;border-left:2px solid var(--line)}
+.ex q{font:400 14.5px/1.38 "Newsreader",Georgia,serif;quotes:"\201C" "\201D"}
+.ex small{font:400 10.5px "IBM Plex Mono",monospace;color:var(--ink3)}
+.more{font-size:11.5px;color:var(--ink3);margin:12px 0 0}
+.legend{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none;font-size:13px}
+.legend li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;color:var(--ink2)}
+.legend li b{color:var(--ink);font-weight:500}
+.sw{width:22px;height:14px;border:1px solid var(--line);background:var(--fill)}
+.sw.m{background:var(--fill3);border-color:transparent;border-radius:7px}
+.sw.d{width:9px;height:9px;border-radius:50%;background:var(--dot);border:0;margin:3px 6.5px}
+.sw.h{width:12px;height:12px;background:var(--dot);border:0;margin:1px 5px;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+.sw.s{background:var(--fill2);border-color:transparent;}
+.sw.ln{border:0;background:none;color:var(--ink2);height:14px}
+.sw.k{display:flex;gap:2px;border:0;background:none;width:22px;height:14px;margin:0}
+.sw.k i{flex:1;border-radius:2px}
+.ideas{display:grid;gap:8px;margin:0}
+.idea-b{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:9px 11px;font-size:13px;color:var(--ink);background:var(--panel)}
+.idea-b:hover{border-color:var(--ink3)}
+.idea-b:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.idea-b[aria-pressed="true"]{border-color:var(--hi);box-shadow:inset 0 0 0 1px var(--hi);background:var(--fill2)}
+.idea-b small{font:400 11px "IBM Plex Mono",monospace;color:var(--ink3)}
+.mk{width:12px;height:12px;border-radius:50%;margin:0 auto}
+.mk.c{background:var(--hi)}
+.mk.g{background:var(--bg);border:2.4px solid var(--hi)}
+.ideas-note{font-size:12px;color:var(--ink2);margin:0 0 10px}
+.ideas-hint{display:flex;align-items:center;gap:8px;font:500 12.5px/1.3 "IBM Plex Sans",sans-serif;color:var(--ink);margin:0 0 2px}
+.ideas-hint svg{flex:none;width:14px;height:14px;margin:0;max-height:none;animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+.ideas-m{margin-top:10px}
+.ideas-out{margin:4px 0 0;padding:10px 11px;border-left:2px solid var(--hi);background:var(--fill2);border-radius:0 4px 4px 0;font-size:12.5px;line-height:1.4;display:grid;gap:6px;color:var(--ink)}
+.ideas-out[hidden]{display:none}
+.ideas-out p{margin:0}
+.ideas-out p.sum{font-weight:600}
+.sg.iOn .slice{fill:var(--fill3)}
+.sg.iOn .slice-t{fill:var(--ink);font-weight:600}
+.theme.onI{fill:color-mix(in srgb,var(--c,var(--fill3)) 34%,var(--fill));stroke:var(--ink);stroke-width:1.3}
+.theme.onI.on{fill:var(--c,var(--hi));stroke:var(--c,var(--hi))}
+.ideacap{position:absolute;left:0;bottom:0;max-width:230px;display:grid;gap:6px;font-size:12.5px;line-height:1.35;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:9px 11px;box-shadow:var(--shadow)}
+.ideacap[hidden]{display:none}
+.ideacap p{margin:0}
+.ideacap small{display:block;font:400 11px "IBM Plex Mono",monospace;color:var(--ink3)}
+.ideacap button{all:unset;cursor:pointer;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;color:var(--ink2);justify-self:start}
+.ideacap button:hover{color:var(--ink)}
+.ideacap button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+@media (max-width:899px){.ideacap{position:static;max-width:none;margin-top:10px}}
+@media (min-width:900px){.ideas-m{display:none}}
+.clist{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line2);display:grid;gap:5px;font-size:12px;color:var(--ink2)}
+.clist button{all:unset;cursor:pointer;display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}
+.clist button:hover,.clist button:focus-visible{color:var(--ink)}
+.clist button span{font:500 11px "IBM Plex Mono",monospace;color:var(--ink3)}
+.x{all:unset;cursor:pointer;float:right;font:500 11px "IBM Plex Mono",monospace;color:var(--ink3);padding:2px 4px}
+.x:hover{color:var(--ink)}
+.fade{animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@media (max-width:899px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;padding:0 max(10px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-right,0px));
+    transform:translateY(105%);transition:transform .25s ease;pointer-events:none}
+  aside.open{transform:none;pointer-events:auto}
+  .card{max-height:56vh;overflow:auto;min-height:0}
+  svg{max-height:none}
+  .idle-m{display:block}
+}
+@media (min-width:900px){.idle-m{display:none}}
+.idle-m{margin-top:10px;font-size:12.5px;color:var(--ink2);text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header><h1>Thematic map · SpecTrim interviews</h1><p>6 participants · 252 quotes · 62 codes</p></header>
+  <div class="layout">
+    <div class="stage" id="stage">
+      <svg id="svg" viewBox="-352 -352 704 704" role="img" aria-label="Thematic map: four meta theme arcs, fifteen theme blocks, and sixty-two code dots inside four cluster slices"></svg>
+      <div class="tip" id="tip"></div>
+      <div class="ideacap" id="ideaCap" hidden></div>
+      <p class="idle-m">Tap a dot to see its excerpts.</p>
+      <div class="ideas-m" id="ideasM"></div>
+    </div>
+    <aside id="aside" aria-live="polite"><div class="card" id="card"></div></aside>
+  </div>
+</div>
+
+<script>
+const D = {"metas": [{"name": "The setting shapes how AI gets used", "themes": [0, 1, 2, 3]}, {"name": "Engineers verify and limit the AI to stay in control", "themes": [4, 5, 6, 7, 8]}, {"name": "The AI lacks context and the engineer fills the gap", "themes": [9, 10, 11]}, {"name": "Intent and rules reach the AI unevenly", "themes": [12, 13, 14]}], "themes": [{"name": "How the engineering workday is organised", "meta": 0}, {"name": "Seniority and experience decide how safely AI is used", "meta": 0}, {"name": "The organisation sets the tools and limits", "meta": 0}, {"name": "AI is used for bounded, mechanical work", "meta": 0}, {"name": "Human review is the final gate, and it gets harder with volume", "meta": 1}, {"name": "Loops and fatigue push work back to manual", "meta": 1}, {"name": "Trust is limited by scope and risk", "meta": 1}, {"name": "Engineers shrink the task to stay in control", "meta": 1}, {"name": "Automated checks and tests catch what the engineer would miss", "meta": 1}, {"name": "The AI lacks context the engineer carries, including what sits across teams and repos", "meta": 2}, {"name": "The AI assumes silently; its reasoning is hidden", "meta": 2}, {"name": "Engineers carry the burden of supplying context", "meta": 2}, {"name": "Spec practice ranges from formal documents to a plain prompt", "meta": 3}, {"name": "Requirements arrive from PMs and POs with gaps and no managed handoff", "meta": 3}, {"name": "Guardrails and standards have to be written in by hand", "meta": 3}], "clusters": ["Context and Dependency Gaps", "Architectural Guardrails and System Rules", "Cross-Functional Handoff and Alignment", "Intent Verification and Decision Traceability"], "codes": [{"name": "Planning and breaking work into phases", "n": 8, "np": 2, "themes": [7, 0, 12, 13, 4], "metas": [0, 1, 3], "clusters": [2], "ex": [{"id": "P2-04", "p": "P2", "t": "I would lay out the big picture first, right? And then, I would split the task, uh, based on the functionality"}, {"id": "P6-23", "p": "P6", "t": "I myself would probably break that down into different portions of work that I want to complete sequentially"}, {"id": "P2-18", "p": "P2", "t": "You cannot build like an Enterprise level production app, uh, without understanding how the application works"}, {"id": "P6-20", "p": "P6", "t": "if you already have the problem broken down in your head to just do it chunks at a time"}, {"id": "P2-05", "p": "P2", "t": "we don't aim for the final product on our first release"}, {"id": "P6-58", "p": "P6", "t": "You control quality by doing it in steps and validating in between steps"}], "pc": 2, "ja": false, "idea": null}, {"name": "Tool and model choice (Copilot as main tool)", "n": 6, "np": 4, "themes": [2, 3, 0], "metas": [0], "clusters": [1], "ex": [{"id": "P1-09", "p": "P1", "t": "sometimes I like to switch up my models based on the tasks I'm doing"}, {"id": "P2-09", "p": "P2", "t": "And I also use copilot. Uh, in Visual Studio code in vs code."}, {"id": "P4-04", "p": "P4", "t": "it's honestly easier just to go on Gemini, so you're not using your tokens and stuff like that"}, {"id": "P5-04", "p": "P5", "t": "Copilot is the big one"}, {"id": "P4-02", "p": "P4", "t": "a lot of angular stuff is much better on vs code versus, like Java's better on Intellij"}, {"id": "P4-03", "p": "P4", "t": "Copilot is definitely the popular one"}], "pc": 1, "ja": true, "idea": null}, {"name": "Workday and team routine", "n": 6, "np": 4, "themes": [0, 9], "metas": [0, 2], "clusters": [0], "ex": [{"id": "P1-01", "p": "P1", "t": "I am reviewing PRs Which are pull requests or code Review that needs to be merged to main"}, {"id": "P2-01", "p": "P2", "t": "just talk through. If there are any blockers?"}, {"id": "P3-02", "p": "P3", "t": "I spend most of my day reviewing code, attending meetings, and writing code or design documents"}, {"id": "P4-01", "p": "P4", "t": "our team is pretty like chill about how we assign task"}, {"id": "P1-05", "p": "P1", "t": "I prefer doing code reviews in the morning"}, {"id": "P3-01", "p": "P3", "t": "Usually I have PRs from Ireland or India teams I need to review quickly to unblock them"}], "pc": 0, "ja": false, "idea": null}, {"name": "Greenfield versus existing code", "n": 3, "np": 2, "themes": [0, 12, 9], "metas": [0, 2, 3], "clusters": [0], "ex": [{"id": "P3-06", "p": "P3", "t": "on greenfield code it's really helpful to ground the LLM"}, {"id": "P6-01", "p": "P6", "t": "since it's a new greenfield application, there is no production environment"}, {"id": "P6-02", "p": "P6", "t": "We had to kind of keep track of all those new infrastructure being set up"}], "pc": 0, "ja": false, "idea": null}, {"name": "Must understand AI-written code", "n": 7, "np": 4, "themes": [4, 1], "metas": [0, 1], "clusters": [3], "ex": [{"id": "P1-44", "p": "P1", "t": "It's not always easy to read AI-generated code."}, {"id": "P2-40", "p": "P2", "t": "using AI to understand the AI generated code"}, {"id": "P4-25", "p": "P4", "t": "understanding what's been written is extremely important"}, {"id": "P6-08", "p": "P6", "t": "everything that you generate, you should be able to read"}, {"id": "P4-26", "p": "P4", "t": "They'll ask, what is this doing? Why is it doing this?"}, {"id": "P4-27", "p": "P4", "t": "I still don't know what this 10% is doing"}], "pc": 3, "ja": true, "idea": "g"}, {"name": "Business timeline and time pressure", "n": 4, "np": 2, "themes": [13, 14, 1], "metas": [0, 3], "clusters": [1, 2], "ex": [{"id": "P2-16", "p": "P2", "t": "we will show them what's achievable and and will, whatever the remaining features we have, we will just keep defer it to the next phase"}, {"id": "P4-37", "p": "P4", "t": "when you start thinking like that, then you want to use a lot more co-pilot because you just want to get it done"}, {"id": "P2-21", "p": "P2", "t": "if I know what's the scale of that application, I can. You know, sort of, design my architecture and infrastructure based on that"}, {"id": "P2-20", "p": "P2", "t": "those comes from the business and what your business goals are"}], "pc": 2, "ja": false, "idea": null}, {"name": "Edge and failure cases missing from specs", "n": 4, "np": 3, "themes": [13, 1], "metas": [0, 3], "clusters": [2], "ex": [{"id": "P1-19", "p": "P1", "t": "the PM is usually not aware of certain edge cases"}, {"id": "P2-53", "p": "P2", "t": "it might work great for 60 people, but for the remaining. Folks, right? It doesn't work"}, {"id": "P5-10", "p": "P5", "t": "I would expect to see failure, but potential failure scenarios or negative workflows. And I think that's probably the piece that's missing the most often"}, {"id": "P2-52", "p": "P2", "t": "I would also think about the edge cases where AI might not think about"}], "pc": 2, "ja": false, "idea": "c"}, {"name": "Engineer's own knowledge is the check", "n": 4, "np": 2, "themes": [1, 4, 9, 3], "metas": [0, 1, 2], "clusters": [0], "ex": [{"id": "P1-30", "p": "P1", "t": "having a pretty good contextual understanding of the app's code base also is really helpful"}, {"id": "P6-09", "p": "P6", "t": "It's a lot easier to Verify something is right than to come up with a solution yourself, and then verify it"}, {"id": "P1-29", "p": "P1", "t": "There's no specific rubric as such."}, {"id": "P6-03", "p": "P6", "t": "I already have The logical steps that I need to take, and the requirements of this feature"}], "pc": 0, "ja": false, "idea": null}, {"name": "Seniority shapes how AI is used", "n": 3, "np": 2, "themes": [1], "metas": [0], "clusters": [2], "ex": [{"id": "P1-04", "p": "P1", "t": "as you go up seniors in in seniority You could be expected to do more analysis more code review"}, {"id": "P5-15", "p": "P5", "t": "I'm more junior engineer might go talk to their tech lead or might go talk to their product owner more often"}, {"id": "P5-16", "p": "P5", "t": "having skilled people behind the LLM is always going to be necessary"}], "pc": 2, "ja": true, "idea": null}, {"name": "AI assumes without saying so", "n": 7, "np": 4, "themes": [10, 5, 9, 2, 4], "metas": [0, 1, 2], "clusters": [0, 3], "ex": [{"id": "P1-20", "p": "P1", "t": "once it goes down the path of like assuming something that's wrong is right, it'll continue to keep iterating on top of that"}, {"id": "P2-33", "p": "P2", "t": "it doesn't tell me what kind of text tag it is using to build it"}, {"id": "P4-20", "p": "P4", "t": "Is it only working because maybe it's like making some assumptions"}, {"id": "P6-39", "p": "P6", "t": "most of the time, it just assumes"}, {"id": "P1-26", "p": "P1", "t": "the AI builds everything off of the assumptions it makes"}, {"id": "P2-35", "p": "P2", "t": "most of them will not be approved by your company"}], "pc": 3, "ja": false, "idea": "g"}, {"name": "Company encourages AI use", "n": 3, "np": 2, "themes": [2], "metas": [0], "clusters": [1], "ex": [{"id": "P1-07", "p": "P1", "t": "they want us to use it and they encourage using these tools"}, {"id": "P4-05", "p": "P4", "t": "they encourage it and like, the more you use it. tokens you'll get in, like following months"}, {"id": "P1-06", "p": "P1", "t": "you get allotted like a set of AI credits"}], "pc": 1, "ja": true, "idea": null}, {"name": "Company controls AI tools and data", "n": 2, "np": 2, "themes": [2], "metas": [0], "clusters": [1], "ex": [{"id": "P2-08", "p": "P2", "t": "The data is private and proprietary, so they don't want to use any publicly available tools"}, {"id": "P3-03", "p": "P3", "t": "We are only allowed to use GitHub Copilot at work at the moment"}], "pc": 1, "ja": true, "idea": null}, {"name": "AI lacks institutional, domain or environment knowledge", "n": 11, "np": 4, "themes": [9, 3, 6, 12, 14, 11], "metas": [0, 1, 2, 3], "clusters": [0, 1], "ex": [{"id": "P1-51", "p": "P1", "t": "setting up cloud resources because deploying apps costs money"}, {"id": "P3-05", "p": "P3", "t": "it would take too long to develop entire documents along with the issue that we have had the loss of instituonal knowledge from projects as people have moved onto other projects"}, {"id": "P5-01", "p": "P5", "t": "I don't find that LLMs are very helpful, because you have to know a lot of information regarding the environment that we work in"}, {"id": "P6-05", "p": "P6", "t": "it would take Advanced knowledge of AG grid and you'd have to be a pretty seasoned engineer in those specific areas"}, {"id": "P3-20", "p": "P3", "t": "A lot of explanation for existing design decisions so it understands the existing code and how to fit in properly"}, {"id": "P5-17", "p": "P5", "t": "there's always going to be context that is necessary to be able to make those decisions"}], "pc": 0, "ja": false, "idea": "c"}, {"name": "Stops prompting and takes over by hand", "n": 6, "np": 4, "themes": [5, 12, 3], "metas": [0, 1, 3], "clusters": [0], "ex": [{"id": "P1-11", "p": "P1", "t": "the other 15%, I either choose to do it by myself if continuously prompting the model isn't giving me the right results"}, {"id": "P3-17", "p": "P3", "t": "sometimes I try a new model, other times I ask an AI if anything is missing from my spec. If it just can't generate the code, I can write it manually"}, {"id": "P4-28", "p": "P4", "t": "there's definitely times when AI just is not helpful anymore"}, {"id": "P6-16", "p": "P6", "t": "You could just kind of give it a prompt in plain English and then make tweaks to the file yourself"}, {"id": "P1-23", "p": "P1", "t": "you either start over or like you just start writing the stuff thing by yourself"}, {"id": "P6-41", "p": "P6", "t": "I'd give it Probably give it, like, 30 to 40 minutes before Resigning to just doing it myself"}], "pc": 0, "ja": true, "idea": null}, {"name": "AI handles bounded, mechanical tasks", "n": 5, "np": 2, "themes": [3, 6, 5], "metas": [0, 1], "clusters": [1], "ex": [{"id": "P4-06", "p": "P4", "t": "unit test is a very tedious thing that I don't know. Most people don't really want to do"}, {"id": "P6-42", "p": "P6", "t": "just use AI for Asking questions about libraries or languages or filling out specific functions"}, {"id": "P4-15", "p": "P4", "t": "when it comes to unit test, I will put myself more on the vibe coding Spectrum for sure"}, {"id": "P6-04", "p": "P6", "t": "as a translator from Plain English and logic rules into the specific language syntax"}, {"id": "P4-07", "p": "P4", "t": "using it to make pay. for like larger endpoints is also super nice"}], "pc": 1, "ja": true, "idea": null}, {"name": "Vibe coding versus spec-based work", "n": 5, "np": 5, "themes": [6, 12, 3], "metas": [0, 1, 3], "clusters": [2], "ex": [{"id": "P1-13", "p": "P1", "t": "you're telling what and how you want the AI to implement it"}, {"id": "P2-17", "p": "P2", "t": "A lot of coders that I'm seeing right now. They just go ahead and build"}, {"id": "P3-08", "p": "P3", "t": "Vibe coding is to engineering like gambling is to investing"}, {"id": "P5-07", "p": "P5", "t": "in vibe coding, it's sort of like throwaway work"}, {"id": "P6-10", "p": "P6", "t": "vibe coding is like when you start generating things that you don't understand, but you're just going with it"}], "pc": 2, "ja": true, "idea": null}, {"name": "AI does most of the work, the human finishes", "n": 3, "np": 2, "themes": [3], "metas": [0], "clusters": [3], "ex": [{"id": "P1-10", "p": "P1", "t": "It usually gets me like 80 to 85% of the way."}, {"id": "P2-50", "p": "P2", "t": "90 percent of the POS is out there. They don't go to production."}, {"id": "P2-49", "p": "P2", "t": "You can achieve 70% of the application. Using AI."}], "pc": 3, "ja": true, "idea": null}, {"name": "Delegating work to AI", "n": 2, "np": 2, "themes": [3], "metas": [0], "clusters": [2], "ex": [{"id": "P1-08", "p": "P1", "t": "if I think it's going to take me like a substantial amount of time to do, I'll first delegate it to AI"}, {"id": "P2-02", "p": "P2", "t": "it's the combination of my skills, as well as AI"}], "pc": 2, "ja": true, "idea": null}, {"name": "AI can suggest better ideas", "n": 1, "np": 1, "themes": [3], "metas": [0], "clusters": [3], "ex": [{"id": "P2-44", "p": "P2", "t": "AI could generate a much better ideas than what you already have in your mind"}], "pc": 3, "ja": true, "idea": null}, {"name": "AI-built solutions feel less rewarding", "n": 1, "np": 1, "themes": [3], "metas": [0], "clusters": [3], "ex": [{"id": "P4-14", "p": "P4", "t": "doesn't feel as satisfying as like, actually going in and coding that solution yourself"}], "pc": 3, "ja": true, "idea": null}, {"name": "AI loops or drifts off track", "n": 6, "np": 3, "themes": [9, 5, 10, 4], "metas": [1, 2], "clusters": [0, 3], "ex": [{"id": "P1-22", "p": "P1", "t": "it's really hard to like reason with it and like try to get it, try to steer it in the right way"}, {"id": "P2-41", "p": "P2", "t": "the context. Limit might be too much for the AI"}, {"id": "P6-37", "p": "P6", "t": "I never gave the LLM That piece of code, that file as context. So I had no idea it existed."}, {"id": "P1-21", "p": "P1", "t": "the code itself could be written in a way that is like slightly misleading"}, {"id": "P6-29", "p": "P6", "t": "occasionally you'll start seeing it going off track in a way that you did not expect"}, {"id": "P6-38", "p": "P6", "t": "it kept giving me the response that The issue was a CORS issue"}], "pc": 0, "ja": false, "idea": null}, {"name": "Review gate before merge or production", "n": 6, "np": 4, "themes": [4, 6, 8], "metas": [1], "clusters": [3], "ex": [{"id": "P1-47", "p": "P1", "t": "I never fully trust it to be deployable in a production environment without first reviewing it by myself"}, {"id": "P3-22", "p": "P3", "t": "Only after exhaustive manual reviews and passing automated quality gates"}, {"id": "P4-36", "p": "P4", "t": "when I can explain it"}, {"id": "P5-03", "p": "P5", "t": "I wouldn't just blindly Allow them to push code to production"}, {"id": "P1-02", "p": "P1", "t": "it needs to be reviewed and be approved by at least two engineers"}, {"id": "P1-54", "p": "P1", "t": "It cannot be merged without being reviewed first."}], "pc": 3, "ja": true, "idea": "g"}, {"name": "Manual testing and debugging", "n": 5, "np": 3, "themes": [4], "metas": [1], "clusters": [3], "ex": [{"id": "P2-30", "p": "P2", "t": "after that, I would test the application myself"}, {"id": "P4-38", "p": "P4", "t": "let me actually go through this and debug it manually and see what's going on behind the scenes"}, {"id": "P6-36", "p": "P6", "t": "during like your own manual testing, or during the period where other developers or the product owners testing it"}, {"id": "P4-21", "p": "P4", "t": "are these other methods acting the same as they, you know, are supposed to"}, {"id": "P4-19", "p": "P4", "t": "let me go through and let me look literally step by step"}], "pc": 3, "ja": true, "idea": null}, {"name": "Reviewing is harder than generating", "n": 4, "np": 2, "themes": [4, 7], "metas": [1], "clusters": [3], "ex": [{"id": "P1-43", "p": "P1", "t": "there is a lot more code to review"}, {"id": "P2-39", "p": "P2", "t": "just don't ask. Uh, like to build the full scale application in one. Go do a, you know, phased out version"}, {"id": "P2-37", "p": "P2", "t": "The amount of code that it generates, uh, within, like, couple of minutes. It's insane, right?"}, {"id": "P2-38", "p": "P2", "t": "most of them like they don't care about reviewing your code"}], "pc": 3, "ja": true, "idea": "g"}, {"name": "Reviews every AI line by hand", "n": 4, "np": 2, "themes": [4], "metas": [1], "clusters": [3], "ex": [{"id": "P1-27", "p": "P1", "t": "I'll just go through the code changes file by file, line by line"}, {"id": "P3-12", "p": "P3", "t": "I manually review every single line"}, {"id": "P1-53", "p": "P1", "t": "There's no set process. I just go by line by line"}, {"id": "P1-42", "p": "P1", "t": "I always review everything it generates."}], "pc": 3, "ja": true, "idea": "g"}, {"name": "Small, scoped tasks", "n": 4, "np": 3, "themes": [7, 4], "metas": [1], "clusters": [1], "ex": [{"id": "P1-37", "p": "P1", "t": "it only needs to update like two or three files"}, {"id": "P5-14", "p": "P5", "t": "it's a lot more focused, and so there's less room for and implementation to go haywire"}, {"id": "P6-32", "p": "P6", "t": "If you do it in small chunks at a time, you kind of see it happening in real time as it's writing the code"}, {"id": "P6-18", "p": "P6", "t": "I did it one file at a time"}], "pc": 1, "ja": true, "idea": null}, {"name": "AI output is valid but not what was wanted", "n": 3, "np": 3, "themes": [6, 4, 10], "metas": [1, 2], "clusters": [3], "ex": [{"id": "P1-48", "p": "P1", "t": "There can always be holes or gaps in AI-generated code."}, {"id": "P3-13", "p": "P3", "t": "an LLM can write a single line of code that could create massive technical debt and if you miss it, you pay for it later"}, {"id": "P6-35", "p": "P6", "t": "the code generated produces an action that's not necessarily wrong, but not something that you were looking for"}], "pc": 3, "ja": false, "idea": "g"}, {"name": "Eval agent and golden data", "n": 3, "np": 1, "themes": [8, 4], "metas": [1], "clusters": [1], "ex": [{"id": "P2-28", "p": "P2", "t": "I would build an eval agent just to, you know, just, you know, sort of, go through the code base and see if there are any gaps"}, {"id": "P2-29", "p": "P2", "t": "That doesn't necessarily mean that we need to fix every single Gap, but you just review what you need to fix and what not"}, {"id": "P2-31", "p": "P2", "t": "if you have a golden data set meaning. The data set that you got from your actual users"}], "pc": 1, "ja": true, "idea": null}, {"name": "Re-prompting and iterating", "n": 3, "np": 2, "themes": [4, 7, 11], "metas": [1, 2], "clusters": [0], "ex": [{"id": "P1-28", "p": "P1", "t": "if it doesn't match up with my expectations, I'll either prompt it again or just start all over"}, {"id": "P6-31", "p": "P6", "t": "You can undo the changes and then, since the next request will also have the chat history"}, {"id": "P6-19", "p": "P6", "t": "Iteratively, we get to a solution"}], "pc": 0, "ja": true, "idea": null}, {"name": "Edits or rejects AI code", "n": 2, "np": 1, "themes": [4], "metas": [1], "clusters": [3], "ex": [{"id": "P1-49", "p": "P1", "t": "I go file by file and review it and depending on the changes I need, I might either delete some of the code or rewrite it"}, {"id": "P1-50", "p": "P1", "t": "it's adding or doing things that it definitely doesn't need to"}], "pc": 3, "ja": true, "idea": "g"}, {"name": "Mistakes are not new with AI", "n": 2, "np": 1, "themes": [11, 4], "metas": [1, 2], "clusters": [3], "ex": [{"id": "P6-33", "p": "P6", "t": "We've had bugs before we started With AI, we'll have bugs after AI"}, {"id": "P6-30", "p": "P6", "t": "most of the time it's user error"}], "pc": 3, "ja": true, "idea": null}, {"name": "Nothing is off limits for the AI", "n": 2, "np": 2, "themes": [6, 4], "metas": [1], "clusters": [1], "ex": [{"id": "P3-18", "p": "P3", "t": "I'm still hands on reviewing every single line of code and ensuring the generation meets quality standards regardless of AI or human generation"}, {"id": "P4-30", "p": "P4", "t": "I haven't been like reluctant in the sense of like I can't use it"}], "pc": 1, "ja": true, "idea": null}, {"name": "Review process unchanged by AI", "n": 1, "np": 1, "themes": [4], "metas": [1], "clusters": [3], "ex": [{"id": "P3-16", "p": "P3", "t": "Not much honestly, it's still the same"}], "pc": 3, "ja": true, "idea": null}, {"name": "Fatigue and frustration", "n": 3, "np": 2, "themes": [5, 9], "metas": [1, 2], "clusters": [0], "ex": [{"id": "P1-46", "p": "P1", "t": "It feels like no amount of contextual history helps it."}, {"id": "P4-29", "p": "P4", "t": "it might be frustrating just because you don't understand the full context of the problem, so it's kind of hard for you to explain to AI"}, {"id": "P1-45", "p": "P1", "t": "I get really frustrated with this, with AI"}], "pc": 0, "ja": false, "idea": null}, {"name": "Planner mode when the agent loops", "n": 2, "np": 1, "themes": [5, 7], "metas": [1], "clusters": [1], "ex": [{"id": "P2-42", "p": "P2", "t": "I would use that mode architect or the planner mode"}, {"id": "P2-43", "p": "P2", "t": "what do you suggest the best methods are?"}], "pc": 1, "ja": true, "idea": null}, {"name": "Security and data guardrails", "n": 7, "np": 1, "themes": [14, 6, 11], "metas": [1, 2, 3], "clusters": [1], "ex": [{"id": "P2-25", "p": "P2", "t": "I put this in the system prompt so that I don't have to, you know, provide this context in every single conversation"}, {"id": "P2-10", "p": "P2", "t": "guard railing the data, right? So you don't want the llms to spit out any personal or HIPAA data"}, {"id": "P2-11", "p": "P2", "t": "You cannot just build all the features and try to integrate the security features later"}, {"id": "P2-26", "p": "P2", "t": "I'm not a doctor. Please connect with the doctor for for this question"}, {"id": "P2-45", "p": "P2", "t": "I never want to mess up with the production data"}, {"id": "P2-24", "p": "P2", "t": "Just say, you cannot answer that question"}], "pc": 1, "ja": false, "idea": null}, {"name": "Automated tests and quality gates", "n": 6, "np": 5, "themes": [8, 6], "metas": [1], "clusters": [1], "ex": [{"id": "P1-40", "p": "P1", "t": "it'll go back, reiterate itself and make further changes and then rerun the tests until the test passes"}, {"id": "P2-27", "p": "P2", "t": "I would ask the AI to do the test cases and run the test cases"}, {"id": "P3-14", "p": "P3", "t": "We also have expansive test suites to test regressions and other continuous integration quality gates like styling, security, and so on"}, {"id": "P5-18", "p": "P5", "t": "then yes, tests are the way to do that"}, {"id": "P6-34", "p": "P6", "t": "First off, like, running the code so it compiles"}, {"id": "P1-41", "p": "P1", "t": "that definitely adds a layer of confidence in this answer"}], "pc": 1, "ja": true, "idea": null}, {"name": "Hallucination", "n": 4, "np": 2, "themes": [9, 11, 6], "metas": [1, 2], "clusters": [0], "ex": [{"id": "P1-36", "p": "P1", "t": "when there's like a larger scope of context required, that's when hallucinations occur the most"}, {"id": "P2-22", "p": "P2", "t": "I want to make sure the AI will never hallucinate"}, {"id": "P1-38", "p": "P1", "t": "usually the AI hallucinates because there's gaps in its context"}, {"id": "P1-35", "p": "P1", "t": "the AI assumes something out of its current contextual space"}], "pc": 0, "ja": false, "idea": "g"}, {"name": "Low trust: questions everything", "n": 4, "np": 4, "themes": [6], "metas": [1], "clusters": [3], "ex": [{"id": "P1-25", "p": "P1", "t": "I don't trust AI's output. I question everything"}, {"id": "P2-23", "p": "P2", "t": "Ai will be very confident in providing its answer right, even though it's giving wrong answerhallucinated answers"}, {"id": "P4-24", "p": "P4", "t": "I trust it a bit more, maybe more than I should"}, {"id": "P5-02", "p": "P5", "t": "trust means that I can Give you autonomy to do something, and I know that every time it will be to a level of or a standard of quality that I stand behind"}], "pc": 3, "ja": true, "idea": null}, {"name": "Limits on what AI is trusted with", "n": 3, "np": 2, "themes": [6, 7], "metas": [1], "clusters": [1], "ex": [{"id": "P5-13", "p": "P5", "t": "I don't have a level of trust that I would let an LLM implement a feature end to end"}, {"id": "P6-06", "p": "P6", "t": "It really depends on the scope that you're using it at. You should really be using it at A function or a class level."}, {"id": "P6-07", "p": "P6", "t": "you wouldn't want to create whole applications based off of it"}], "pc": 1, "ja": true, "idea": null}, {"name": "Cost and resource risk", "n": 2, "np": 2, "themes": [6, 7], "metas": [1], "clusters": [1], "ex": [{"id": "P1-52", "p": "P1", "t": "it's just going to spin up whatever resource it wants"}, {"id": "P5-21", "p": "P5", "t": "the general guideline is always plan first to minimize token consumption"}], "pc": 1, "ja": true, "idea": null}, {"name": "Trust rises when the AI explains or flags gaps", "n": 2, "np": 2, "themes": [10, 6], "metas": [1, 2], "clusters": [3], "ex": [{"id": "P1-34", "p": "P1", "t": "If it did a really good job explaining the why behind its approach."}, {"id": "P5-24", "p": "P5", "t": "hey, this scenario is not covered in the specification, or what is the rationale behind this"}], "pc": 3, "ja": false, "idea": "g"}, {"name": "Engineer supplies the context the AI lacks", "n": 9, "np": 5, "themes": [11, 9, 7], "metas": [1, 2], "clusters": [0], "ex": [{"id": "P1-39", "p": "P1", "t": "connect it to other sources of information that it might be missing"}, {"id": "P2-51", "p": "P2", "t": "if you understand what are the weaknesses, uh, the weakness, or the downsides of AI, right? You will make sure that you are providing that context"}, {"id": "P3-09", "p": "P3", "t": "You need to include an extremely verbose amount of information such as organizational knowledge, the product specifications, the existing application and tech stack design"}, {"id": "P4-18", "p": "P4", "t": "Copa has a better idea of what you are actually talking about"}, {"id": "P6-27", "p": "P6", "t": "you kind of need to make sure that you're talking as if this thing has no idea what you're talking about"}, {"id": "P3-10", "p": "P3", "t": "It's like writing a small dissertation if you want to do it correctly"}], "pc": 0, "ja": false, "idea": "c"}, {"name": "Detailed, specific specs and prompts", "n": 4, "np": 4, "themes": [12, 11, 7], "metas": [1, 2, 3], "clusters": [2], "ex": [{"id": "P1-14", "p": "P1", "t": "I'm usually describing scenarios of what the function should do, you know, end-to-end"}, {"id": "P3-04", "p": "P3", "t": "I definitely start with a detailed spec document when I invoke AI tools to ensure it has the long context windows it needs to do things correctly"}, {"id": "P4-08", "p": "P4", "t": "I'll just be very specific about what exactly I wanted to do"}, {"id": "P5-08", "p": "P5", "t": "A spec is basically what is the expected input, what is the expected output"}], "pc": 2, "ja": true, "idea": "c"}, {"name": "Keeps the AI in scope", "n": 2, "np": 1, "themes": [7], "metas": [1], "clusters": [1], "ex": [{"id": "P4-10", "p": "P4", "t": "Don't affect any, like, previous code"}, {"id": "P4-31", "p": "P4", "t": "refrain from touching other files"}], "pc": 1, "ja": true, "idea": null}, {"name": "Problems appear with real users and at scale", "n": 2, "np": 1, "themes": [12, 8], "metas": [1, 3], "clusters": [3], "ex": [{"id": "P2-19", "p": "P2", "t": "some bugs might not up show up in your earlier stage when you are working on a POC, but when you expand that to production"}, {"id": "P2-32", "p": "P2", "t": "most of times it, everything looks good until it gets to the actual users"}], "pc": 3, "ja": true, "idea": null}, {"name": "Context spread across repos", "n": 6, "np": 2, "themes": [9], "metas": [2], "clusters": [0], "ex": [{"id": "P4-34", "p": "P4", "t": "sometimes like up to five applications because it's a connecting flow"}, {"id": "P6-43", "p": "P6", "t": "Multi-repository would be hard because First of all, you need to have the structure to kind of enable it"}, {"id": "P4-35", "p": "P4", "t": "you can't necessarily put them into. Um. Into one into one prompt"}, {"id": "P6-44", "p": "P6", "t": "It would take up a lot of context."}, {"id": "P4-32", "p": "P4", "t": "The biggest struggle is. When a lot of uh? Context is needed."}, {"id": "P4-33", "p": "P4", "t": "multiple applications, and they're not like in a mono repo"}], "pc": 0, "ja": false, "idea": "c"}, {"name": "Dependencies across teams", "n": 4, "np": 2, "themes": [9, 13], "metas": [2, 3], "clusters": [0, 2], "ex": [{"id": "P1-24", "p": "P1", "t": "usually the planning phase, I'd say when there's like dependencies that we aren't aware of"}, {"id": "P2-07", "p": "P2", "t": "that data might be coming from their team, you know, and we might be pushing something to their team"}, {"id": "P1-03", "p": "P1", "t": "some external dependencies like that we have on external teams"}, {"id": "P2-06", "p": "P2", "t": "it's always a cross team collaboration"}], "pc": 0, "ja": false, "idea": "c"}, {"name": "Spec gaps and no formal handoff", "n": 4, "np": 2, "themes": [13, 9, 10], "metas": [2, 3], "clusters": [0, 2, 3], "ex": [{"id": "P5-23", "p": "P5", "t": "I don't think there's ever going to be a day when specs are written 100% To the exact need"}, {"id": "P6-40", "p": "P6", "t": "it could happen anyway. Anywhere. Yeah, that you give it access to."}, {"id": "P5-11", "p": "P5", "t": "I don't think we have a specific process for that"}, {"id": "P5-12", "p": "P5", "t": "they can take that back to the product owner"}], "pc": 2, "ja": false, "idea": "c"}, {"name": "Specs written together or alone", "n": 4, "np": 3, "themes": [13, 12, 9], "metas": [2, 3], "clusters": [0, 2], "ex": [{"id": "P2-15", "p": "P2", "t": "It's going to be like a collaborative effort between the project manager and the developers"}, {"id": "P3-07", "p": "P3", "t": "Specs for AI tools are mostly built on their own, but the larger design docs we use for humans are built as group most times and we use that for AI too"}, {"id": "P6-60", "p": "P6", "t": "the devs do it like by themselves, like in silos"}, {"id": "P2-14", "p": "P2", "t": "It's always in a group."}], "pc": 2, "ja": false, "idea": null}, {"name": "Finding information and its owner", "n": 3, "np": 1, "themes": [9], "metas": [2], "clusters": [0], "ex": [{"id": "P6-50", "p": "P6", "t": "AI would be useful in like scouring confluence and teams and telling you who owns what and who is responsible for giving you what information"}, {"id": "P6-49", "p": "P6", "t": "sometimes, like, the hard part of the job is getting that information, not exactly implementing it"}, {"id": "P6-48", "p": "P6", "t": "I would say there's usually just not enough information."}], "pc": 0, "ja": false, "idea": "c"}, {"name": "Wants the AI to ask questions", "n": 4, "np": 2, "themes": [10], "metas": [2], "clusters": [3], "ex": [{"id": "P5-22", "p": "P5", "t": "the thing from my perspective that I have not seen An LLM be able to do is the ability to ask insightful and intuitive questions"}, {"id": "P6-52", "p": "P6", "t": "Sometimes you need to actually prompt it like If you run into any uncertainty, like, let me know."}, {"id": "P6-53", "p": "P6", "t": "you also don't want to overdo it where it could be kind of annoying"}, {"id": "P6-51", "p": "P6", "t": "I think what's missing right now is Before and during the code"}], "pc": 3, "ja": false, "idea": "c"}, {"name": "Wants the AI to explain why and show alternatives", "n": 4, "np": 2, "themes": [10], "metas": [2], "clusters": [3], "ex": [{"id": "P1-32", "p": "P1", "t": "understanding why one way is better over the other is a pretty important thing"}, {"id": "P5-20", "p": "P5", "t": "the obvious answer there would be before"}, {"id": "P1-31", "p": "P1", "t": "it'll summarize what it did, but it lacks the why"}, {"id": "P1-33", "p": "P1", "t": "if there's other ways that it could have gone"}], "pc": 3, "ja": false, "idea": "g"}, {"name": "AI explanations are usually enough", "n": 1, "np": 1, "themes": [10], "metas": [2], "clusters": [3], "ex": [{"id": "P4-22", "p": "P4", "t": "99% of the time. It's not lacking."}], "pc": 3, "ja": false, "idea": null}, {"name": "Follows the team's coding standards", "n": 6, "np": 2, "themes": [14, 11], "metas": [2, 3], "clusters": [1], "ex": [{"id": "P5-19", "p": "P5", "t": "That's the stuff where we rely on engineers and obviously we have like md files that we've defined"}, {"id": "P6-54", "p": "P6", "t": "have a way for it to be closer aligned with Coding standards that kind of more apply to your own coding style"}, {"id": "P6-22", "p": "P6", "t": "you kind of want to give the agent a little bit more direction when dealing with your code base"}, {"id": "P6-56", "p": "P6", "t": "We would have types in, like, a separate folder under, like, models"}, {"id": "P6-55", "p": "P6", "t": "it'll just put everything in the same file"}, {"id": "P6-57", "p": "P6", "t": "just make our job 10% easier"}], "pc": 1, "ja": false, "idea": null}, {"name": "Guardrails and tech stack given up front", "n": 5, "np": 3, "themes": [14, 11, 12], "metas": [2, 3], "clusters": [1], "ex": [{"id": "P2-47", "p": "P2", "t": "I will specify. What kind of? Tools, libraries, Tech stack. It needs to use to build that application."}, {"id": "P3-19", "p": "P3", "t": "we write exhaustive rules/policies and design recommendations to ensure it generates quality code"}, {"id": "P5-06", "p": "P5", "t": "you're putting bumpers up, right, when you're playing... when you're bowling, right?"}, {"id": "P2-36", "p": "P2", "t": "it's our responsibility to include that context"}, {"id": "P2-48", "p": "P2", "t": "That way, I don't see any surprises later."}], "pc": 1, "ja": false, "idea": null}, {"name": "Attaches files and folders as context", "n": 3, "np": 2, "themes": [11], "metas": [2], "clusters": [0], "ex": [{"id": "P4-17", "p": "P4", "t": "I like that you can add specific files or specific folders to your chat"}, {"id": "P6-13", "p": "P6", "t": "in VS Code, you can attach files to the chat as context"}, {"id": "P4-09", "p": "P4", "t": "I'll give it like specific files"}], "pc": 0, "ja": true, "idea": "c"}, {"name": "Spec is a plain, informal prompt", "n": 7, "np": 3, "themes": [12], "metas": [3], "clusters": [2], "ex": [{"id": "P1-12", "p": "P1", "t": "It's usually me telling Copilot the spec and tweaking it as Copilot generates its answer."}, {"id": "P4-13", "p": "P4", "t": "I don't think I've ever actually made like a full instruction file"}, {"id": "P6-24", "p": "P6", "t": "the majority of devs Would probably just Describe the ideas they want in their head on the fly and just send the prompt"}, {"id": "P4-12", "p": "P4", "t": "I'm more of, like, a prompt, conversationally, as I go"}, {"id": "P6-14", "p": "P6", "t": "for me, it's just the prompt, and in plain English"}, {"id": "P4-11", "p": "P4", "t": "I don't think I have a specific process"}], "pc": 2, "ja": true, "idea": null}, {"name": "Spec-driven work suits large features, not small or rigid ones", "n": 4, "np": 2, "themes": [12], "metas": [3], "clusters": [2], "ex": [{"id": "P5-05", "p": "P5", "t": "I've never felt that spec-driven development is realistic"}, {"id": "P6-15", "p": "P6", "t": "Doing that much work upfront It doesn't lead to more correct code or more like productivity gains"}, {"id": "P6-11", "p": "P6", "t": "Specification given driven development Maybe is more useful for Multi-file, multi class features"}, {"id": "P6-12", "p": "P6", "t": "you don't necessarily have to do spec-driven development for good. responsible AI use"}], "pc": 2, "ja": true, "idea": null}, {"name": "Where the spec lives (repo, Jira, design docs, markdown)", "n": 4, "np": 3, "themes": [12, 13], "metas": [3], "clusters": [2], "ex": [{"id": "P1-18", "p": "P1", "t": "that specification becomes the source of truth for the AI to implement. But I personally don't do that."}, {"id": "P2-12", "p": "P2", "t": "Writing that down as a story, uh, in jira, right?"}, {"id": "P6-25", "p": "P6", "t": "some devs probably do have a more formal approach where it's like they have a separate file and they create the markdown"}, {"id": "P2-13", "p": "P2", "t": "brings the visibility to everyone in the team"}], "pc": 2, "ja": false, "idea": "c"}, {"name": "Acceptance criteria drive the spec", "n": 5, "np": 3, "themes": [13, 14], "metas": [3], "clusters": [1, 2], "ex": [{"id": "P1-17", "p": "P1", "t": "it's our job to like make sure whatever we're working on meets that acceptance criteria"}, {"id": "P5-09", "p": "P5", "t": "we have a product owner that is responsible for that"}, {"id": "P6-21", "p": "P6", "t": "the acceptance criteria is more like, end-user base and less Like, based on the architecture of the current code base"}, {"id": "P1-16", "p": "P1", "t": "this acceptance criteria is usually expanded upon by the project manager"}, {"id": "P1-15", "p": "P1", "t": "every story has a, has a scenario-based like acceptance criteria"}], "pc": 2, "ja": false, "idea": "c"}, {"name": "Wants more control and deterministic output", "n": 2, "np": 2, "themes": [14], "metas": [3], "clusters": [1], "ex": [{"id": "P1-55", "p": "P1", "t": "if I had more control over telling the AI to do it one way over the other"}, {"id": "P3-21", "p": "P3", "t": "the concept of skills needs to advance more where portions of the output are more deterministic in nature"}], "pc": 1, "ja": false, "idea": "g"}]};
+const NS="http://www.w3.org/2000/svg", svg=document.getElementById("svg");
+const $=(t,a={},p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const R0=172, T0=184, T1=274, M0=284, M1=300, GAPM=6, GAPT=1.6;
+const rad=d=>d*Math.PI/180, pt=(r,d)=>[r*Math.cos(rad(d)), r*Math.sin(rad(d))];
+const f=n=>n.toFixed(2);
+function sector(r0,r1,a0,a1){const [x0,y0]=pt(r1,a0),[x1,y1]=pt(r1,a1),[x2,y2]=pt(r0,a1),[x3,y3]=pt(r0,a0),l=a1-a0>180?1:0;
+  return `M${f(x0)} ${f(y0)}A${r1} ${r1} 0 ${l} 1 ${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r0} ${r0} 0 ${l} 0 ${f(x3)} ${f(y3)}Z`}
+function arc(r,a0,a1,rev){const [x0,y0]=pt(r,a0),[x1,y1]=pt(r,a1),l=Math.abs(a1-a0)>180?1:0;
+  return rev?`M${f(x1)} ${f(y1)}A${r} ${r} 0 ${l} 0 ${f(x0)} ${f(y0)}`:`M${f(x0)} ${f(y0)}A${r} ${r} 0 ${l} 1 ${f(x1)} ${f(y1)}`}
+
+/* ---------- clusters: four slices of the centre circle ---------- */
+const sliceEls=[], sliceAng=[[180,270],[270,360],[0,90],[90,180]]; // TL, TR, BR, BL
+D.clusters.forEach((c,i)=>{
+  const [a0,a1]=sliceAng[i];
+  const g=$("g",{class:"sg"}); sliceEls.push(g);
+  $("path",{d:sector(0,R0,a0,a1),class:"slice"},g);
+  const low=Math.sin(rad((a0+a1)/2))>0, id="sp"+i;
+  $("path",{id,d:arc(low?168:157,a0+5,a1-5,low),fill:"none"},g);
+  const tx=$("text",{class:"slice-t"},g), tp=$("textPath",{href:"#"+id,startOffset:"50%","text-anchor":"middle"},tx); tp.textContent=(i+1)+"  "+c;
+});
+
+/* ---------- meta themes + themes ---------- */
+const nT=D.themes.length, nM=D.metas.length, span=360-GAPM*nM, per=span/nT;
+let a=-90+GAPM/2; const metaEls=[], themeEls=[], themeNs=[], themeMid=[], metaMid=[], themeGeo=[];
+D.metas.forEach((m,mi)=>{
+  const a0=a, a1=a+per*m.themes.length; a=a1+GAPM;
+  const mid=(a0+a1)/2; metaMid[mi]=mid;
+  const p=$("path",{d:sector(M0,M1,a0,a1),class:"meta"}); p.style.setProperty("--c","var(--m"+mi+")"); metaEls.push(p);
+  const low=Math.sin(rad(mid))>0, rr=low?M1+19:M1+9;
+  const id="mp"+mi; $("path",{id,d:arc(rr,a0+1,a1-1,low),fill:"none"});
+  const t=$("text",{class:"metaT"}); t.style.setProperty("--c","var(--m"+mi+")"); const tp=$("textPath",{href:"#"+id,startOffset:"50%","text-anchor":"middle"},t); tp.textContent=m.name;
+  m.themes.forEach((ti,k)=>{
+    const b0=a0+per*k+GAPT/2, b1=a0+per*(k+1)-GAPT/2, bm=(b0+b1)/2; themeMid[ti]=bm; themeGeo[ti]=[b0,b1];
+    themeEls[ti]=$("path",{d:sector(T0,T1,b0,b1),class:"theme"}); themeEls[ti].style.setProperty("--c","var(--m"+mi+")");
+    const [x,y]=pt((T0+T1)/2,bm); themeNs[ti]=$("text",{class:"themeN","data-cx":f(x),"data-cy":f(y),"data-i":ti});
+  });
+});
+
+/* ---------- theme names wrapped inside the blocks ---------- */
+const probe=$("text",{class:"themeN",visibility:"hidden"});
+function wrapThemes(){
+  const PAD=3;
+  themeNs.forEach((t,i)=>{
+    const cx=+t.dataset.cx, cy=+t.dataset.cy, [b0,b1]=themeGeo[i], words=D.themes[i].name.split(" "), span=b1-b0;
+    const inside=(x,y)=>{const r=Math.hypot(x,y); if(r<T0+PAD||r>T1-PAD)return false;
+      const d=(((Math.atan2(y,x)*180/Math.PI)-b0)%360+360)%360, pa=(PAD/r)*180/Math.PI; return d>=pa&&d<=span-pa};
+    const wrap=(fs,maxW)=>{probe.style.fontSize=fs+"px"; const w=s=>{probe.textContent=s;return probe.getComputedTextLength()};
+      const lines=[]; let cur=""; words.forEach(wd=>{const tr=cur?cur+" "+wd:wd; if(cur&&w(tr)>maxW){lines.push([cur,w(cur)]);cur=wd}else cur=tr}); lines.push([cur,w(cur)]); return lines};
+    const fits=(fs,lines)=>{const LH=fs*1.16, numH=fs*1.2, H=numH+LH*lines.length, y0=cy-H/2;
+      const boxes=[[fs*1.6,y0,y0+numH]]; lines.forEach(([_,w],k)=>boxes.push([w,y0+numH+LH*k,y0+numH+LH*(k+1)]));
+      return boxes.every(([w,ya,yb])=>[[cx-w/2,ya],[cx+w/2,ya],[cx-w/2,yb],[cx+w/2,yb]].every(([x,y])=>inside(x,y)))};
+    let best=null;
+    search: for(let fs=10.2;fs>=6.6;fs-=.3){for(let mw=86;mw>=34;mw-=3){const lines=wrap(fs,mw); if(fits(fs,lines)){best={fs,lines};break search}}}
+    if(!best){const fs=6.6; best={fs,lines:wrap(fs,40)}}
+    const {fs,lines}=best, LH=fs*1.16, numH=fs*1.2, H=numH+LH*lines.length, y0=cy-H/2;
+    t.replaceChildren(); t.style.fontSize=fs+"px";
+    const n=document.createElementNS(NS,"tspan"); n.setAttribute("x",f(cx)); n.setAttribute("y",f(y0+numH*.85)); n.setAttribute("class","num"); n.style.fontSize=(fs*.92)+"px"; n.textContent=String(i+1).padStart(2,"0"); t.append(n);
+    lines.forEach(([l],k)=>{const sp=document.createElementNS(NS,"tspan"); sp.setAttribute("x",f(cx)); sp.setAttribute("y",f(y0+numH+LH*(k+.82))); sp.textContent=l; t.append(sp)});
+  });
+}
+
+/* ---------- codes: dots grouped by cluster compartment ---------- */
+function hexPts(s,ok){const o=[];for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++){const x=(i+(j&1?.5:0))*s,y=j*s*.866;if(ok(x,y))o.push([x,y])}return o}
+const N=D.codes.length, pos=new Array(N);
+function place(idxs,s,ok,anchor){let pts=hexPts(s,ok); while(pts.length<idxs.length){s-=1;pts=hexPts(s,ok)}
+  pts.sort((a,b)=>Math.hypot(a[0]-anchor[0],a[1]-anchor[1])-Math.hypot(b[0]-anchor[0],b[1]-anchor[1])); idxs.forEach((k,j)=>pos[k]=pts[j])}
+for(let z=0;z<4;z++){
+  const idxs=D.codes.map((c,k)=>c.pc===z?k:-1).filter(k=>k>=0); if(!idxs.length)continue;
+  {const [a0,a1]=sliceAng[z], mid=(a0+a1)/2;
+    place(idxs,21,(x,y)=>{const r=Math.hypot(x,y),an=(Math.atan2(y,x)*180/Math.PI+360)%360; return r>=34&&r<=134&&an>a0&&an<a1&&Math.abs(x)>=12&&Math.abs(y)>=12},pt(112,mid))}
+}
+const links=$("g",{}), dotG=$("g",{});
+const dotEls=D.codes.map((c,i)=>{
+  const [x,y]=pos[i]; c.x=x;c.y=y; c.mc=D.themes[c.themes[0]].meta;
+  const at={class:"dot",tabindex:0,"aria-label":c.name,"data-i":i};
+  if(c.ja){at.points=[0,1,2,3,4,5].map(k=>f(x+9*Math.cos(rad(60*k)))+","+f(y+9*Math.sin(rad(60*k)))).join(" ");return $("polygon",at,dotG)}
+  return $("circle",{...at,cx:f(x),cy:f(y),r:7},dotG)});
+dotEls.forEach((d,i)=>d.style.setProperty("--c","var(--m"+D.codes[i].mc+")"));
+
+/* ---------- panel ---------- */
+const card=document.getElementById("card"), aside=document.getElementById("aside"), tip=document.getElementById("tip"), stage=document.getElementById("stage");
+const el=(t,c,txt)=>{const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e};
+function idle(){
+  card.replaceChildren(); card.classList.remove("fade");
+  const nm=D.metas.length, nt=D.themes.length, nc=D.codes.length;
+  card.append(el("div","k","How to read it"), el("h2",null,"Hover a code to see where it sits"));
+  card.append(el("p","sub","Each dot is a code. Hovering draws its path out to the theme and meta theme it belongs to, and opens its excerpts here. Click a dot to pin it."));
+  const ul=el("ul","legend");
+  [["m",`${nm} outer arcs`,"meta themes"],["",`${nt} blocks`,"themes, pointing in toward their codes"],["d",`${nc} dots`,"codes (idea repeated across quotes)"],["s","4 slices","existing clusters (numbered 1–4); each code sits in its cluster"],["h","hexagon dots","codes I placed in the closest cluster by judgement. Their themes match none of the four clusters, so confirm or move them"]]
+   .forEach(([c,b,t])=>{const li=el("li"); li.append(el("span","sw "+c)); const d=el("span"); d.append(el("b",null,b+" "),document.createTextNode(t)); li.append(d); ul.append(li)});
+  {const li=el("li"); const sw=el("span","sw k"); for(let k=0;k<4;k++){const i=document.createElement("i"); i.style.background="var(--m"+k+")"; sw.append(i)} li.append(sw); const d=el("span"); d.append(el("b",null,"colour "),document.createTextNode("follows the meta theme. A dot takes the colour of its first-listed theme's meta theme.")); li.append(d); ul.append(li)}
+  [["","solid line","from a code to its main theme (the theme with most of its quotes) and on to that theme's meta theme"],["3 4","dashed line","from a code to the other themes it also belongs to"]].forEach(([dash,b,t])=>{
+    const li=el("li"), sw=el("span","sw ln"); sw.innerHTML='<svg viewBox="0 0 22 14" aria-hidden="true" style="width:22px;height:14px;margin:0;max-height:none"><path d="M1 7H21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"'+(dash?' stroke-dasharray="3 4"':'')+'/></svg>';
+    li.append(sw); const d=el("span"); d.append(el("b",null,b+" "),document.createTextNode(t)); li.append(d); ul.append(li)});
+  card.append(ul);
+  const cl=el("div","clist"); D.clusters.forEach((c,i)=>{const b=el("button"); b.append(el("span",null,String(i+1)),document.createTextNode(c)); b.onmouseenter=()=>{sliceEls[i].classList.add("on")}; b.onmouseleave=()=>sliceEls[i].classList.remove("on"); b.onfocus=b.onmouseenter; b.onblur=b.onmouseleave; cl.append(b)});
+  card.append(cl);
+  const kk=el("div","k","Where my ideas sit"); kk.style.marginTop="18px"; card.append(kk);
+  const n=el("p","ideas-note","Filled dots: Context Compiler. Outlined dots: Assumption log and gate step. Which codes belong to which idea is my judgement and is not yet confirmed."); n.style.marginTop="6px"; card.append(n, toggles()); applyIdea();
+}
+function show(i){
+  const c=D.codes[i]; card.replaceChildren(); card.classList.remove("fade"); void card.offsetWidth; card.classList.add("fade");
+  if(pinned!=null){const x=el("button","x","close ×"); x.onclick=unpin; card.append(x)}
+  card.append(el("div","k","Code"), el("h2",null,c.name));
+  card.append(el("p","sub",`${c.n} ${c.n===1?"quote":"quotes"} · ${c.np} of 6 participants`));
+  const rows=el("div","rows");
+  const row=(k,items,none)=>{const r=el("div","row"); r.append(el("b",null,k)); const s=el("span"); if(!items.length){s.className="none";s.textContent=none}else items.forEach(([n,t])=>{const l=el("i"); if(n)l.append(el("em",null,n)); l.append(document.createTextNode(t)); s.append(l)}); r.append(s); rows.append(r)};
+  row("Cluster",c.clusters.map(k=>[String(k+1),D.clusters[k]+(c.ja?" (my placement)":"")]),"No existing cluster");
+  if(c.idea) row("Idea",[[null,IDEAS.find(x=>x[0]===c.idea)[1]]]);
+  row("Meta theme",c.metas.map(m=>[null,D.metas[m].name]));
+  row("Theme",c.themes.map(t=>[String(t+1).padStart(2,"0"),D.themes[t].name]));
+  card.append(rows);
+  const ul=el("ul","ex"); c.ex.forEach(e=>{const li=el("li"); li.append(el("q",null,e.t), el("small",null,`${e.p} · ${e.id}`)); ul.append(li)}); card.append(ul);
+  if(c.n>c.ex.length) card.append(el("p","more",`Showing ${c.ex.length} of ${c.n} excerpts. All ${c.n} are in the Codebook.`));
+}
+
+/* ---------- interaction ---------- */
+let pinned=null, active=null, hideT=null;
+const idea={c:false,g:false}, IDEAS=[["c","Context Compiler step"],["g","Assumption log and gate step"]];
+function applyIdea(){
+  const any=idea.c||idea.g;
+  const th=new Set(); let nHit=0;
+  D.codes.forEach((c,i)=>{const e=dotEls[i], hit=(idea.c&&c.idea==="c")||(idea.g&&c.idea==="g");
+    e.classList.toggle("ic",idea.c&&c.idea==="c"); e.classList.toggle("ig",idea.g&&c.idea==="g"); e.classList.toggle("dimI",any&&!hit);
+    if(hit){nHit++; c.themes.forEach(t=>th.add(t))}});
+  themeEls.forEach((t,k)=>t.classList.toggle("onI",th.has(k)));
+  const tally=k=>{const cs=D.codes.filter(c=>c.idea===k), n=[0,0,0,0]; cs.forEach(c=>n[c.pc]++); return {n,tot:cs.length}};
+  const lines=[], tops=[]; let sumHit=0, sumTot=0;
+  IDEAS.forEach(([k,label])=>{ if(!idea[k])return; const {n,tot}=tally(k); const order=n.map((v,z)=>[v,z]).sort((a,b)=>b[0]-a[0]);
+    const [v1,z1]=order[0], [v2,z2]=order[1]; tops.push(z1); sumHit+=v1; sumTot+=tot;
+    let t=label+": "+v1+" of "+tot+" codes sit in "+D.clusters[z1]; if(v2>=3)t+=", and "+v2+" in "+D.clusters[z2]; lines.push(t+".")});
+  sliceEls.forEach((g,z)=>g.classList.toggle("iOn",tops.includes(z)));
+  document.querySelectorAll(".ideas-out").forEach(o=>{o.replaceChildren(); o.hidden=!any; if(!any)return;
+    lines.forEach(t=>o.append(el("p",null,t)));
+    if(idea.c&&idea.g){const x=tops[0], y=tops[1]; o.append(el("p","sum","My ideas largely sit under "+D.clusters[x]+" and "+D.clusters[y]+" ("+sumHit+" of "+sumTot+" codes)."))}});
+  const cap=document.getElementById("ideaCap"); if(!cap)return;
+  cap.replaceChildren(); cap.hidden=!any; if(!any)return;
+  const names=IDEAS.filter(([k])=>idea[k]).map(([k,l])=>l+(k==="c"?" (filled dots)":" (outlined dots)"));
+  cap.append(el("p",null,"Showing "+names.join(" and ")), el("small",null,nHit+" "+(nHit===1?"code":"codes")+" · feeding "+th.size+" of "+D.themes.length+" themes"));
+  const b=el("button",null,"Clear highlight"); b.type="button";
+  b.onclick=()=>{idea.c=false; idea.g=false; document.querySelectorAll(".idea-b").forEach(x=>x.setAttribute("aria-pressed","false")); applyIdea()};
+  cap.append(b);
+}
+function toggles(){
+  const w=el("div","ideas");
+  const h=el("div","ideas-hint"); h.innerHTML='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v9M3 7.5l4 4 4-4"/></svg>'; h.append(el("span",null,"Click an idea below to highlight it on the map.")); w.append(h);
+  IDEAS.forEach(([k,label])=>{const n=D.codes.filter(c=>c.idea===k).length, b=el("button","idea-b"); b.type="button"; b.setAttribute("aria-pressed",String(idea[k]));
+    b.append(el("span","mk "+k), el("span",null,label), el("small",null,n+" codes"));
+    b.dataset.k=k; b.onclick=()=>{idea[k]=!idea[k]; applyIdea(); document.querySelectorAll('.idea-b[data-k="'+k+'"]').forEach(x=>x.setAttribute("aria-pressed",String(idea[k]))); const o=w.querySelector(".ideas-out"); if(o&&!o.hidden){const bh=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth", c=o.closest("#card");
+      if(c){const d=o.getBoundingClientRect().bottom-c.getBoundingClientRect().bottom+16; if(d>0)c.scrollTo({top:c.scrollTop+d,behavior:bh})}else o.scrollIntoView({block:"center",behavior:bh})}}; w.append(b)});
+  const out=el("div","ideas-out"); out.hidden=true; out.setAttribute("aria-live","polite"); w.append(out);
+  return w;
+}
+function clear(){
+  links.replaceChildren();
+  dotEls.forEach(d=>d.classList.remove("dim","on"));
+  [...sliceEls,...metaEls,...themeEls,...themeNs].forEach(e=>e.classList.remove("on"));
+  document.querySelectorAll(".metaT").forEach(e=>e.classList.remove("on"));
+  active=null; applyIdea();
+}
+function draw(path,sec,m){const p=$("path",{d:path,class:"link"+(sec?" sec":"")},links); if(m!=null)p.style.setProperty("--c","var(--m"+m+")"); const L=p.getTotalLength();
+  if(!matchMedia("(prefers-reduced-motion:reduce)").matches){p.style.strokeDasharray=sec?"3 4":L;p.style.strokeDashoffset=sec?0:L; if(!sec){p.getBoundingClientRect(); p.style.transition="stroke-dashoffset .35s ease-out"; p.style.strokeDashoffset=0}}}
+function activate(i){
+  clearTimeout(hideT); if(active===i)return; clear(); active=i;
+  const c=D.codes[i], metaSet=new Set(c.metas), themeSet=new Set(c.themes);
+  dotEls.forEach((d,k)=>d.classList.toggle("dim",k!==i)); dotEls[i].classList.add("on");
+  c.clusters.forEach(k=>sliceEls[k].classList.add("on"));
+  c.metas.forEach(m=>{metaEls[m].classList.add("on"); document.querySelectorAll(".metaT")[m].classList.add("on")});
+  c.themes.forEach((t,k)=>{themeEls[t].classList.add("on"); themeNs[t].classList.add("on");
+    const m=D.themes[t].meta, [ax,ay]=pt(T0,themeMid[t]), [bx,by]=pt(M0,themeMid[t]);
+    const cx=(c.x+ax)/2*0.82, cy=(c.y+ay)/2*0.82;
+    draw(`M${f(c.x)} ${f(c.y)}Q${f(cx)} ${f(cy)} ${f(ax)} ${f(ay)}`, k>0, m); {const [hx,hy]=pt(T1,themeMid[t]); draw(`M${f(hx)} ${f(hy)}L${f(bx)} ${f(by)}`, k>0, m)}
+  });
+  show(i); aside.classList.add("open");
+}
+function release(){ if(pinned!=null)return; hideT=setTimeout(()=>{clear(); idle(); aside.classList.remove("open")},140)}
+function unpin(){pinned=null; clear(); idle(); aside.classList.remove("open")}
+dotEls.forEach((d,i)=>{
+  d.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&pinned==null)activate(i)});
+  d.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")release()});
+  d.addEventListener("focus",()=>{if(pinned==null)activate(i)});
+  d.addEventListener("blur",release);
+  d.addEventListener("click",e=>{e.stopPropagation(); if(pinned===i){unpin();return} pinned=null; active=null; activate(i); pinned=i; show(i)});
+  d.addEventListener("keydown",e=>{if(e.key==="Escape")unpin()});
+});
+svg.addEventListener("click",e=>{if(pinned!=null)unpin()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pinned!=null)unpin()});
+
+/* theme / meta hover: light up the codes that belong to them */
+function lite(set,label,which,idx){
+  if(pinned!=null)return; clearTimeout(hideT); clear();
+  dotEls.forEach((d,k)=>d.classList.toggle("dim",!set.has(k))); dotEls.forEach((d,k)=>set.has(k)&&d.classList.add("on"));
+  (which==="t"?[themeEls[idx],themeNs[idx]]:[metaEls[idx],document.querySelectorAll(".metaT")[idx]]).forEach(e=>e.classList.add("on"));
+  if(which==="m")D.metas[idx].themes.forEach(t=>{themeEls[t].classList.add("on");themeNs[t].classList.add("on")});
+  card.replaceChildren(); card.classList.remove("fade"); void card.offsetWidth; card.classList.add("fade");
+  card.append(el("div","k",which==="t"?`Theme ${String(idx+1).padStart(2,"0")}`:"Meta theme"), el("h2",null,label), el("p","sub",`${set.size} ${set.size===1?"code":"codes"} in this ${which==="t"?"theme":"meta theme"}`));
+  const ul=el("ul","ex"); [...set].forEach(k=>{const li=el("li"); li.append(el("q",null,D.codes[k].name)); ul.append(li)}); card.append(ul);
+  aside.classList.add("open");
+}
+function tipAt(e,txt){tip.textContent=txt; const r=stage.getBoundingClientRect(); tip.style.left=Math.min(e.clientX-r.left+12,r.width-250)+"px"; tip.style.top=(e.clientY-r.top+14)+"px"; tip.classList.add("show")}
+themeEls.forEach((p,t)=>{
+  const set=new Set(D.codes.map((c,k)=>c.themes.includes(t)?k:-1).filter(k=>k>=0));
+  p.addEventListener("pointerenter",e=>{if(e.pointerType!=="mouse")return; lite(set,D.themes[t].name,"t",t)});
+  p.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")tipAt(e,D.themes[t].name)});
+  p.addEventListener("pointerleave",e=>{tip.classList.remove("show"); if(e.pointerType==="mouse"&&pinned==null){clear();idle();aside.classList.remove("open")}});
+});
+metaEls.forEach((p,m)=>{
+  const set=new Set(D.codes.map((c,k)=>c.metas.includes(m)?k:-1).filter(k=>k>=0));
+  p.addEventListener("pointerenter",e=>{if(e.pointerType!=="mouse")return; lite(set,D.metas[m].name,"m",m)});
+  p.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&pinned==null){clear();idle();aside.classList.remove("open")}});
+});
+aside.addEventListener("pointerenter",()=>clearTimeout(hideT));
+aside.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")release()});
+document.getElementById("ideasM").append(toggles());
+wrapThemes(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(wrapThemes);
+idle();
+</script>
+
+</body>
+</html>
